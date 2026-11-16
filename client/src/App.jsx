@@ -23,6 +23,7 @@ const AdminUsers = lazy(() => import("./pages/AdminUsers"));
 const AdminReports = lazy(() => import("./pages/AdminReports"));
 const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AdminCommunityApprovals = lazy(() => import("./pages/AdminCommunityApprovals"));
+const AdminCommunityManagement = lazy(() => import("./pages/AdminCommunityManagement"));
 const AdminCategories = lazy(() => import("./pages/AdminCategories"));
 
 function App() {
@@ -97,6 +98,15 @@ function App() {
             element={
               <ProtectedRoute adminOnly={true}>
                 <AdminCommunityApprovals />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/community-management"
+            element={
+              <ProtectedRoute adminOnly={true}>
+                <AdminCommunityManagement />
               </ProtectedRoute>
             }
           />

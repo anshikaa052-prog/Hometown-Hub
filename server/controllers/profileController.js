@@ -1,5 +1,17 @@
+
 import User from "../models/User.js";
 import cloudinary from "../config/cloudinary.js";
+
+const allowedImageTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+];
+
+const isPdfUrl = (url = "") => {
+  return /\.pdf(?:$|[?#])|\/raw\/upload\//i.test(url);
+};
 
 export const getProfile = async (req, res) => {
   try {
@@ -12,11 +24,19 @@ export const getProfile = async (req, res) => {
       });
     }
 
+    // Remove an old PDF profile picture reference.
+    if (user.profilePic && isPdfUrl(user.profilePic)) {
+      user.profilePic = "";
+      await user.save();
+    }
+
     res.status(200).json({
       success: true,
       user,
     });
   } catch (error) {
+    console.error("Get profile error:", error);
+
     res.status(500).json({
       success: false,
       message: "Server error",
@@ -56,6 +76,8 @@ export const updateProfile = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("Update profile error:", error);
+
     res.status(500).json({
       success: false,
       message: "Server error",
@@ -69,6 +91,14 @@ export const uploadProfilePicture = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Profile picture is required",
+      });
+    }
+
+    // Server-side MIME type validation.
+    if (!allowedImageTypes.includes(req.file.mimetype)) {
+      return res.status(400).json({
+        success: false,
+        message: "Only JPG, PNG, WEBP, and GIF images are allowed",
       });
     }
 

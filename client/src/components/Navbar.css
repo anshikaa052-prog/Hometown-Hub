@@ -1,4 +1,11 @@
 
+:root {
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --primary-light: #7c3aed;
+  --navbar-gradient: linear-gradient(120deg, #4f46e5, #7c3aed);
+}
+
 .main-navbar {
   width: 100%;
   min-height: 76px;
@@ -6,8 +13,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(120deg, #172554, #1e40af);
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.15);
+  background: var(--navbar-gradient);
+  box-shadow: 0 4px 18px rgba(79, 70, 229, 0.18);
   position: relative;
   z-index: 1000;
 }
@@ -33,7 +40,7 @@
 }
 
 .navbar-link {
-  color: #dbeafe;
+  color: #e0e7ff;
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
@@ -71,7 +78,7 @@
   border-radius: 8px;
   padding: 9px 17px;
   background: #ffffff;
-  color: #1e40af;
+  color: #4f46e5;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -79,7 +86,7 @@
 }
 
 .navbar-logout:hover {
-  background: #dbeafe;
+  background: #ede9fe;
 }
 
 .navbar-toggle {
@@ -107,11 +114,11 @@
     left: 0;
     width: 100%;
     padding: 22px 5%;
-    background: #172554;
+    background: var(--navbar-gradient);
     flex-direction: column;
     align-items: stretch;
     gap: 20px;
-    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 8px 15px rgba(79, 70, 229, 0.18);
   }
 
   .navbar-menu.open {

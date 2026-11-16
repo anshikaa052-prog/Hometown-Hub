@@ -2,9 +2,11 @@
 import express from "express";
 
 import {
+  getAllCommunities,
   getPendingCommunities,
   approveCommunity,
   rejectCommunity,
+  deleteCommunity,
 } from "../controllers/adminCommunityController.js";
 
 import {
@@ -13,6 +15,14 @@ import {
 } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+// Get all communities
+router.get(
+  "/all",
+  protect,
+  adminOnly,
+  getAllCommunities
+);
 
 // Get communities awaiting approval
 router.get(
@@ -36,6 +46,14 @@ router.put(
   protect,
   adminOnly,
   rejectCommunity
+);
+
+// Delete a community and related data
+router.delete(
+  "/:communityId",
+  protect,
+  adminOnly,
+  deleteCommunity
 );
 
 export default router;
