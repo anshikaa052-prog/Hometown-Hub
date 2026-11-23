@@ -115,7 +115,6 @@ function AdminDashboard() {
     <main className="admin-dashboard-page">
       <header className="admin-dashboard-header">
         <div className="admin-dashboard-brand">
-          <span className="admin-brand-icon">H</span>
           <span>Hometown Hub</span>
         </div>
 
