@@ -1,8 +1,13 @@
+
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import API from "../services/api";
 
-function Comments({ postId: postIdProp }) {
+function Comments({
+  postId: postIdProp,
+  canModerate = false,
+  canComment = false,
+}) {
   const { postId: routePostId } = useParams();
   const postId = postIdProp || routePostId;
 
@@ -18,6 +23,14 @@ function Comments({ postId: postIdProp }) {
 
   const currentUserId = localStorage.getItem("userId");
 
+  const getUserId = (user) => {
+    if (!user) return null;
+
+    return String(
+      typeof user === "object" ? user._id || user.id : user
+    );
+  };
+
   const fetchComments = async () => {
     if (!postId) {
       setLoading(false);
@@ -26,7 +39,9 @@ function Comments({ postId: postIdProp }) {
 
     try {
       setLoading(true);
+
       const response = await API.get(`/comments/post/${postId}`);
+
       setComments(response.data.comments || []);
     } catch (error) {
       alert(error.response?.data?.message || "Failed to load comments");
@@ -41,6 +56,11 @@ function Comments({ postId: postIdProp }) {
 
   const handleCreateComment = async (e) => {
     e.preventDefault();
+
+    if (!canComment) {
+      alert("You must be a community member to comment.");
+      return;
+    }
 
     if (!content.trim()) {
       alert("Comment content is required");
@@ -85,13 +105,18 @@ function Comments({ postId: postIdProp }) {
       setComments((current) =>
         current.map((comment) =>
           comment._id === commentId
-            ? { ...comment, ...updatedComment, content: editContent.trim() }
+            ? {
+                ...comment,
+                ...updatedComment,
+                content: editContent.trim(),
+              }
             : comment
         )
       );
 
       setEditingComment(null);
       setEditContent("");
+
       alert("Comment updated successfully");
     } catch (error) {
       alert(error.response?.data?.message || "Failed to update comment");
@@ -136,39 +161,45 @@ function Comments({ postId: postIdProp }) {
     >
       <h3>Comments</h3>
 
-      <form onSubmit={handleCreateComment}>
-        <textarea
-          placeholder="Write a comment..."
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          rows="3"
-          style={{
-            width: "100%",
-            padding: "10px",
-            boxSizing: "border-box",
-            marginBottom: "10px",
-          }}
-          required
-        />
+      {canComment ? (
+        <form onSubmit={handleCreateComment}>
+          <textarea
+            placeholder="Write a comment..."
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            rows="3"
+            style={{
+              width: "100%",
+              padding: "10px",
+              boxSizing: "border-box",
+              marginBottom: "10px",
+            }}
+            required
+          />
 
-        <button type="submit" disabled={creating}>
-          {creating ? "Posting..." : "Add Comment"}
-        </button>
-      </form>
+          <button type="submit" disabled={creating}>
+            {creating ? "Posting..." : "Add Comment"}
+          </button>
+        </form>
+      ) : (
+        <p>
+          🔒 Only approved community members can write comments.
+        </p>
+      )}
 
       {comments.length === 0 ? (
         <p>No comments yet.</p>
       ) : (
         comments.map((comment) => {
-          const creatorId =
-            typeof comment.createdBy === "object"
-              ? comment.createdBy?._id
-              : comment.createdBy;
+          const creatorId = getUserId(comment.createdBy);
 
-          const isOwner =
+          const isOwner = Boolean(
             currentUserId &&
             creatorId &&
-            String(currentUserId) === String(creatorId);
+            String(currentUserId) === creatorId
+          );
+
+          const canDelete = isOwner || canModerate;
 
           return (
             <div
@@ -197,7 +228,8 @@ function Comments({ postId: postIdProp }) {
                     }}
                   />
 
-                  <br /><br />
+                  <br />
+                  <br />
 
                   <button
                     type="button"
@@ -221,27 +253,31 @@ function Comments({ postId: postIdProp }) {
                 <p>{comment.content}</p>
               )}
 
-              {isOwner && editingComment !== comment._id && (
+              {editingComment !== comment._id && (
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingComment(comment._id);
-                      setEditContent(comment.content || "");
-                    }}
-                  >
-                    Edit Comment
-                  </button>{" "}
+                  {isOwner && canComment && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingComment(comment._id);
+                        setEditContent(comment.content || "");
+                      }}
+                    >
+                      Edit Comment
+                    </button>
+                  )}{" "}
 
-                  <button
-                    type="button"
-                    disabled={deletingComment === comment._id}
-                    onClick={() => handleDeleteComment(comment._id)}
-                  >
-                    {deletingComment === comment._id
-                      ? "Deleting..."
-                      : "Delete Comment"}
-                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      disabled={deletingComment === comment._id}
+                      onClick={() => handleDeleteComment(comment._id)}
+                    >
+                      {deletingComment === comment._id
+                        ? "Deleting..."
+                        : "Delete Comment"}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

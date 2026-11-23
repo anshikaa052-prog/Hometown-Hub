@@ -26,6 +26,11 @@ const communitySchema = new mongoose.Schema(
       default: "",
     },
 
+    rules: {
+      type: [String],
+      default: [],
+    },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

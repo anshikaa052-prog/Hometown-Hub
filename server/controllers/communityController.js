@@ -208,6 +208,7 @@ export const getCommunityById = async (req, res) => {
         state: community.state || "",
         country: community.country || "",
         description: community.description || "",
+        rules: community.rules || [],
         coverImage: community.coverImage || "",
         createdBy: community.createdBy,
         members: community.members || [],
@@ -593,6 +594,64 @@ export const rejectJoinRequest = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to reject join request",
+    });
+  }
+};
+// Update community rules (Creator/Moderator only)
+export const updateCommunityRules = async (req, res) => {
+  try {
+    const { communityId } = req.params;
+    const { rules } = req.body;
+
+    if (!Array.isArray(rules)) {
+      return res.status(400).json({
+        success: false,
+        message: "Rules must be an array",
+      });
+    }
+
+    const community = await Community.findById(communityId);
+
+    if (!community) {
+      return res.status(404).json({
+        success: false,
+        message: "Community not found",
+      });
+    }
+
+    const userId = req.userId.toString();
+
+    const isCreator =
+      community.createdBy.toString() === userId;
+
+    const isModerator = (community.moderators || []).some(
+      (id) => id.toString() === userId
+    );
+
+    if (!isCreator && !isModerator) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the creator or a moderator can update community rules",
+      });
+    }
+
+    community.rules = rules
+      .map((rule) => String(rule).trim())
+      .filter(Boolean);
+
+    await community.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Community rules updated successfully",
+      rules: community.rules,
+    });
+  } catch (error) {
+    console.error("Update community rules error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to update community rules",
     });
   }
 };

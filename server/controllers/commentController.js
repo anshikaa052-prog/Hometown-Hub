@@ -1,7 +1,27 @@
+
 import Comment from "../models/Comment.js";
 import Post from "../models/Post.js";
 import Community from "../models/Community.js";
 
+// Check whether user is an approved community member
+const isApprovedMember = (community, userId) => {
+  const id = userId.toString();
+
+  const isMember = (community.members || []).some(
+    (memberId) => memberId.toString() === id
+  );
+
+  const isCreator =
+    community.createdBy.toString() === id;
+
+  const isModerator = (community.moderators || []).some(
+    (moderatorId) => moderatorId.toString() === id
+  );
+
+  return isMember || isCreator || isModerator;
+};
+
+// Create Comment
 export const createComment = async (req, res) => {
   try {
     const { postId } = req.params;
@@ -20,6 +40,22 @@ export const createComment = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Post not found",
+      });
+    }
+
+    const community = await Community.findById(post.community);
+
+    if (!community) {
+      return res.status(404).json({
+        success: false,
+        message: "Community not found",
+      });
+    }
+
+    if (!isApprovedMember(community, req.userId)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only approved community members can comment",
       });
     }
 
@@ -48,6 +84,7 @@ export const createComment = async (req, res) => {
   }
 };
 
+// Get Post Comments
 export const getPostComments = async (req, res) => {
   try {
     const { postId } = req.params;
@@ -81,6 +118,7 @@ export const getPostComments = async (req, res) => {
   }
 };
 
+// Update Comment
 export const updateComment = async (req, res) => {
   try {
     const { commentId } = req.params;
@@ -109,6 +147,31 @@ export const updateComment = async (req, res) => {
       });
     }
 
+    const post = await Post.findById(comment.post);
+
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: "Post not found",
+      });
+    }
+
+    const community = await Community.findById(post.community);
+
+    if (!community) {
+      return res.status(404).json({
+        success: false,
+        message: "Community not found",
+      });
+    }
+
+    if (!isApprovedMember(community, req.userId)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only approved community members can edit comments",
+      });
+    }
+
     comment.content = content.trim();
 
     await comment.save();
@@ -132,6 +195,7 @@ export const updateComment = async (req, res) => {
   }
 };
 
+// Delete Comment
 export const deleteComment = async (req, res) => {
   try {
     const { commentId } = req.params;

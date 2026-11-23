@@ -96,10 +96,10 @@ function Communities() {
       <header className="communities-header">
         <div>
           <p className="communities-brand">Hometown Hub</p>
-          <h1>Find Your Community</h1>
+          <h1>Discover Your Community</h1>
           <p>
-            Connect with people, share experiences, and stay
-            connected to your hometown.
+            Connect with people, share experiences, and build
+            stronger local connections.
           </p>
         </div>
 
@@ -153,7 +153,7 @@ function Communities() {
 
       <section className="communities-section">
         <h2>Create a Community</h2>
-        <p>Bring people together around your hometown.</p>
+        <p>Create a space for people to connect and grow together.</p>
 
         <form
           className="communities-form"
@@ -205,7 +205,7 @@ function Communities() {
         <div className="communities-list-heading">
           <div>
             <h2>Explore Communities</h2>
-            <p>Discover and join your local community.</p>
+            <p>Explore communities and become part of your local network.</p>
           </div>
 
           <span className="communities-count">
@@ -247,7 +247,7 @@ function Communities() {
             <p>
               {search.trim()
                 ? "Try searching with a different name or city."
-                : "No communities are available yet. Be the first to create one!"}
+                : "No communities available yet. Create the first one and bring people together!"}
             </p>
           </div>
         ) : (

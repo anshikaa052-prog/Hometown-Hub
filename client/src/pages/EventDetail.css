@@ -1,0 +1,243 @@
+
+.event-detail-page {
+  min-height: 100vh;
+  padding: 45px 20px;
+  box-sizing: border-box;
+  background: #f4f5ff;
+  overflow-x: hidden;
+}
+
+.event-detail-container {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.event-back-link {
+  display: inline-block;
+  color: #5145e5;
+  text-decoration: none;
+  font-weight: 600;
+  margin-bottom: 22px;
+}
+
+.event-back-link:hover {
+  text-decoration: underline;
+}
+
+.event-detail-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  padding: 35px;
+  border-radius: 20px;
+  border: 1px solid #e5e7f2;
+  box-shadow: 0 8px 30px rgba(48, 43, 130, 0.08);
+}
+
+.event-detail-card h1 {
+  color: #25245b;
+  font-size: 32px;
+  line-height: 1.3;
+  margin: 0 0 22px;
+  overflow-wrap: anywhere;
+}
+
+.event-detail-cover {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 25px;
+}
+
+.event-detail-info {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+
+.event-detail-info p {
+  color: #55556d;
+  line-height: 1.7;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.event-detail-info strong {
+  color: #29285d;
+}
+
+.event-detail-actions {
+  margin-top: 25px;
+}
+
+.event-rsvp-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 10px;
+  padding: 13px 28px;
+  background: linear-gradient(135deg, #5145e5, #7c3aed);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.event-rsvp-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(81, 69, 229, 0.25);
+}
+
+.event-rsvp-button.leave {
+  background: #fff0f0;
+  color: #dc3545;
+  border: 1px solid #ffd5d5;
+}
+
+.event-rsvp-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.event-attendees-section {
+  margin-top: 30px;
+  padding-top: 25px;
+  border-top: 1px solid #e8e8f2;
+}
+
+.event-attendees-section h2 {
+  color: #29285d;
+  font-size: 21px;
+  margin: 0 0 18px;
+}
+
+.event-attendee-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.event-attendee-list li {
+  background: #f5f4ff;
+  color: #383477;
+  padding: 13px 16px;
+  border-radius: 10px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.event-attendee-note {
+  color: #77758e;
+  background: #f7f7fc;
+  padding: 14px;
+  border-radius: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.event-detail-loading,
+.event-detail-error {
+  width: calc(100% - 32px);
+  max-width: 800px;
+  margin: 50px auto;
+  padding: 25px;
+  box-sizing: border-box;
+  text-align: center;
+  color: #5145e5;
+  overflow-wrap: anywhere;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .event-detail-page {
+    padding: 32px 18px;
+  }
+
+  .event-detail-card {
+    padding: 28px;
+  }
+
+  .event-detail-card h1 {
+    font-size: 29px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .event-detail-page {
+    padding: 25px 14px;
+  }
+
+  .event-back-link {
+    margin-bottom: 18px;
+  }
+
+  .event-detail-card {
+    padding: 22px 17px;
+    border-radius: 15px;
+  }
+
+  .event-detail-card h1 {
+    font-size: 25px;
+    margin-bottom: 18px;
+  }
+
+  .event-detail-cover {
+    max-height: 240px;
+    margin-bottom: 20px;
+  }
+
+  .event-detail-info {
+    gap: 12px;
+  }
+
+  .event-detail-actions {
+    margin-top: 22px;
+  }
+
+  .event-rsvp-button {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .event-attendees-section {
+    margin-top: 25px;
+    padding-top: 20px;
+  }
+
+  .event-attendees-section h2 {
+    font-size: 19px;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 380px) {
+  .event-detail-page {
+    padding: 20px 10px;
+  }
+
+  .event-detail-card {
+    padding: 18px 13px;
+  }
+
+  .event-detail-card h1 {
+    font-size: 22px;
+  }
+
+  .event-detail-cover {
+    max-height: 200px;
+  }
+
+  .event-attendee-list li {
+    padding: 11px 12px;
+  }
+}

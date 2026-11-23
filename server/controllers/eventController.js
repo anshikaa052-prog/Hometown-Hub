@@ -1,3 +1,4 @@
+
 import Event from "../models/Event.js";
 import Community from "../models/Community.js";
 import cloudinary from "../config/cloudinary.js";
@@ -23,8 +24,7 @@ export const createEvent = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "Community, title, date, time and location are required",
+        message: "Community, title, date, time and location are required",
       });
     }
 
@@ -93,7 +93,7 @@ export const getCommunityEvents = async (req, res, next) => {
   }
 };
 
-// Join an event / RSVP
+// Join an event
 export const joinEvent = async (req, res, next) => {
   try {
     const { eventId } = req.params;
@@ -121,13 +121,21 @@ export const joinEvent = async (req, res, next) => {
     }
 
     event.attendees.push(req.user._id);
-
     await event.save();
 
     const updatedEvent = await Event.findById(event._id)
       .populate("createdBy", "name email profilePic")
-      .populate("community", "name city")
-      .populate("attendees", "name email profilePic");
+      .populate("community", "name city");
+
+    const isCreator =
+      updatedEvent.createdBy._id.toString() === userId;
+
+    if (isCreator) {
+      await updatedEvent.populate(
+        "attendees",
+        "name email profilePic"
+      );
+    }
 
     res.status(200).json({
       success: true,
@@ -139,21 +147,85 @@ export const joinEvent = async (req, res, next) => {
   }
 };
 
-// Get a single event by ID with attendee list
-export const getEventById = async (req, res, next) => {
+// Leave an event
+export const leaveEvent = async (req, res, next) => {
   try {
     const { eventId } = req.params;
 
-    const event = await Event.findById(eventId)
-      .populate("createdBy", "name email profilePic")
-      .populate("community", "name city")
-      .populate("attendees", "name email profilePic");
+    const event = await Event.findById(eventId);
 
     if (!event) {
       return res.status(404).json({
         success: false,
         message: "Event not found",
       });
+    }
+
+    const userId = req.user._id.toString();
+
+    const hasJoined = event.attendees.some(
+      (id) => id.toString() === userId
+    );
+
+    if (!hasJoined) {
+      return res.status(400).json({
+        success: false,
+        message: "You have not joined this event",
+      });
+    }
+
+    event.attendees = event.attendees.filter(
+      (id) => id.toString() !== userId
+    );
+
+    await event.save();
+
+    const updatedEvent = await Event.findById(event._id)
+      .populate("createdBy", "name email profilePic")
+      .populate("community", "name city");
+
+    const isCreator =
+      updatedEvent.createdBy._id.toString() === userId;
+
+    if (isCreator) {
+      await updatedEvent.populate(
+        "attendees",
+        "name email profilePic"
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "You have left the event successfully",
+      event: updatedEvent,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get a single event
+export const getEventById = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+
+    const event = await Event.findById(eventId)
+      .populate("createdBy", "name email profilePic")
+      .populate("community", "name city");
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    const isCreator =
+      event.createdBy._id.toString() === req.user._id.toString();
+
+    // Only event creator can see attendee details
+    if (isCreator) {
+      await event.populate("attendees", "name email profilePic");
     }
 
     res.status(200).json({
@@ -165,7 +237,7 @@ export const getEventById = async (req, res, next) => {
   }
 };
 
-// Upload event cover image to Cloudinary
+// Upload event cover image
 export const uploadEventCover = async (req, res, next) => {
   try {
     const { eventId } = req.params;
@@ -187,7 +259,6 @@ export const uploadEventCover = async (req, res, next) => {
     }
 
     const base64Image = req.file.buffer.toString("base64");
-
     const dataUri = `data:${req.file.mimetype};base64,${base64Image}`;
 
     const result = await cloudinary.uploader.upload(dataUri, {
@@ -195,7 +266,6 @@ export const uploadEventCover = async (req, res, next) => {
     });
 
     event.coverImage = result.secure_url;
-
     await event.save();
 
     res.status(200).json({

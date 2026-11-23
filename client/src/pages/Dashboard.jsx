@@ -191,8 +191,8 @@ function Dashboard() {
           <div className="dashboard-section-heading">
             <div>
               <span className="dashboard-label">GET STARTED</span>
-              <h2>Your Quick Links</h2>
-              <p>Everything you need, all in one place.</p>
+              <h2>Quick Access</h2>
+              <p>Access everything you need in one place.</p>
             </div>
           </div>
 
@@ -248,7 +248,7 @@ function Dashboard() {
             <div>
               <span className="dashboard-label">YOUR CONNECTIONS</span>
               <h2>Your Communities</h2>
-              <p>Communities you have joined.</p>
+              <p>Communities you're part of.</p>
             </div>
           </div>
 
@@ -256,7 +256,7 @@ function Dashboard() {
             <p className="dashboard-empty">Loading your communities...</p>
           ) : communities.length === 0 ? (
             <div className="dashboard-card">
-              <h3>No communities joined yet</h3>
+              <h3>You haven't joined any communities yet.</h3>
               <p>Explore communities and join one to get started.</p>
               <button
                 type="button"
@@ -312,7 +312,7 @@ function Dashboard() {
             <div>
               <span className="dashboard-label">WHAT'S HAPPENING</span>
               <h2>Upcoming Events</h2>
-              <p>Don't miss what's happening in your communities.</p>
+              <p>Stay updated on upcoming community events.</p>
             </div>
           </div>
 
@@ -320,7 +320,7 @@ function Dashboard() {
             <p className="dashboard-empty">Loading upcoming events...</p>
           ) : upcomingEvents.length === 0 ? (
             <div className="dashboard-card">
-              <h3>No upcoming events</h3>
+              <h3>No upcoming events yet.</h3>
               <p>There are no upcoming events in your communities right now.</p>
               <button
                 type="button"
@@ -341,10 +341,10 @@ function Dashboard() {
                   <p>
                     <strong>Date:</strong> {formatDate(event.date)}
                     <br />
-                    <strong>Time:</strong> {event.time || "Not specified"}
+                    <strong>Time:</strong> {event.time || "Not available"}
                     <br />
                     <strong>Location:</strong>{" "}
-                    {event.location || "Not specified"}
+                    {event.location || "Not available"}
                   </p>
 
                   <button

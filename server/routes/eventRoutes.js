@@ -1,9 +1,11 @@
+
 import express from "express";
 
 import {
   createEvent,
   getCommunityEvents,
   joinEvent,
+  leaveEvent,
   getEventById,
   uploadEventCover,
 } from "../controllers/eventController.js";
@@ -30,6 +32,13 @@ router.post(
   joinEvent
 );
 
+// Leave an event
+router.post(
+  "/:eventId/leave",
+  protect,
+  leaveEvent
+);
+
 // Upload event cover image
 router.post(
   "/:eventId/cover",
@@ -38,7 +47,7 @@ router.post(
   uploadEventCover
 );
 
-// Get one event with attendee details
+// Get one event
 router.get(
   "/:eventId",
   protect,

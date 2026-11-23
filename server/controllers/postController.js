@@ -33,6 +33,27 @@ export const createPost = async (req, res, next) => {
       });
     }
 
+    // Only approved community members can create posts.
+    const userId = req.user._id.toString();
+
+    const isMember = (community.members || []).some(
+      (memberId) => memberId.toString() === userId
+    );
+
+    const isCreator =
+      community.createdBy.toString() === userId;
+
+    const isModerator = (community.moderators || []).some(
+      (moderatorId) => moderatorId.toString() === userId
+    );
+
+    if (!isMember && !isCreator && !isModerator) {
+      return res.status(403).json({
+        success: false,
+        message: "Only approved community members can create posts",
+      });
+    }
+
     let imageUrl = "";
 
     if (req.file) {
@@ -112,6 +133,7 @@ export const getCommunityPosts = async (req, res, next) => {
     const { communityId } = req.params;
 
     const page = Math.max(parseInt(req.query.page) || 1, 1);
+
     const limit = Math.min(
       Math.max(parseInt(req.query.limit) || 10, 1),
       50
@@ -133,7 +155,7 @@ export const getCommunityPosts = async (req, res, next) => {
     const posts = await Post.find({ community: communityId })
       .populate("createdBy", "name email profilePic")
       .populate("community", "name city")
-      .sort({ createdAt: -1 })
+      .sort({ isPinned: -1, createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit);
 
@@ -219,7 +241,7 @@ export const updatePost = async (req, res, next) => {
   }
 };
 
-// Delete a post
+// Delete a post (Post Owner/Community Creator/Moderator)
 export const deletePost = async (req, res, next) => {
   try {
     const post = await Post.findById(req.params.postId);
@@ -241,7 +263,9 @@ export const deletePost = async (req, res, next) => {
     }
 
     const userId = req.user._id.toString();
+
     const isPostOwner = post.createdBy.toString() === userId;
+
     const isCommunityCreator =
       community.createdBy.toString() === userId;
 
@@ -256,7 +280,7 @@ export const deletePost = async (req, res, next) => {
       });
     }
 
-    // Delete the uploaded image from Cloudinary, if present.
+    // Delete uploaded image from Cloudinary, if present.
     if (post.image) {
       try {
         const urlParts = post.image.split("/");
@@ -268,7 +292,9 @@ export const deletePost = async (req, res, next) => {
             .join("/")
             .replace(/\.[^/.]+$/, "");
 
-          await cloudinary.uploader.destroy(publicIdWithExtension);
+          await cloudinary.uploader.destroy(
+            publicIdWithExtension
+          );
         }
       } catch (imageError) {
         console.error(
@@ -332,7 +358,10 @@ export const toggleLike = async (req, res, next) => {
         const io = req.app.get("io");
 
         if (io) {
-          io.to(postOwnerId).emit("newNotification", notification);
+          io.to(postOwnerId).emit(
+            "newNotification",
+            notification
+          );
         }
       } catch (notificationError) {
         console.error(
@@ -414,6 +443,66 @@ export const reportPost = async (req, res, next) => {
       success: true,
       message: "Post reported successfully",
       report,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Pin or unpin a community post (Creator/Moderator only)
+export const togglePinPost = async (req, res, next) => {
+  try {
+    const { postId } = req.params;
+
+    const post = await Post.findById(postId);
+
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: "Post not found",
+      });
+    }
+
+    const community = await Community.findById(post.community);
+
+    if (!community) {
+      return res.status(404).json({
+        success: false,
+        message: "Community not found",
+      });
+    }
+
+    const userId = req.user._id.toString();
+
+    const isCommunityCreator =
+      community.createdBy.toString() === userId;
+
+    const isModerator = (community.moderators || []).some(
+      (id) => id.toString() === userId
+    );
+
+    if (!isCommunityCreator && !isModerator) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Only community creators and moderators can pin posts",
+      });
+    }
+
+    post.isPinned = !post.isPinned;
+
+    await post.save();
+
+    const updatedPost = await Post.findById(post._id)
+      .populate("createdBy", "name email profilePic")
+      .populate("community", "name city");
+
+    return res.status(200).json({
+      success: true,
+      message: post.isPinned
+        ? "Post pinned successfully"
+        : "Post unpinned successfully",
+      post: updatedPost,
     });
   } catch (error) {
     next(error);

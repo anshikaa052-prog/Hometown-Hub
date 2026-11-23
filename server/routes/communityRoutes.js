@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import {
@@ -12,6 +13,7 @@ import {
   getJoinRequests,
   approveJoinRequest,
   rejectJoinRequest,
+  updateCommunityRules,
 } from "../controllers/communityController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -46,6 +48,13 @@ router.delete(
   "/:communityId/join-requests/:userId",
   protect,
   rejectJoinRequest
+);
+
+// Update community rules
+router.put(
+  "/:communityId/rules",
+  protect,
+  updateCommunityRules
 );
 
 // Upload community cover

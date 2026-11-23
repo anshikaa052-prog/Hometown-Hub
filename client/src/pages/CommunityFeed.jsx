@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import API from "../services/api";
 import Comments from "./Comments";
+import "./CommunityFeed.css";
 
 const POSTS_PER_PAGE = 5;
 
 function CommunityFeed() {
   const { communityId } = useParams();
 
+  const [community, setCommunity] = useState(null);
   const [posts, setPosts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,8 +30,64 @@ function CommunityFeed() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingPost, setDeletingPost] = useState(null);
   const [reportingPost, setReportingPost] = useState(null);
+  const [pinningPost, setPinningPost] = useState(null);
+  const [activeMenu, setActiveMenu] = useState(null);
+  const [expandedComments, setExpandedComments] = useState([]);
 
   const currentUserId = localStorage.getItem("userId");
+
+  const getUserId = (user) => {
+    if (!user) return null;
+
+    return String(
+      typeof user === "object" ? user._id || user.id : user
+    );
+  };
+
+  const communityCreatorId = getUserId(community?.createdBy);
+
+  // Check whether the current user is a community member
+  const isCommunityMember = Boolean(
+    currentUserId &&
+    (community?.members || []).some(
+      (member) => getUserId(member) === String(currentUserId)
+    )
+  );
+
+  const isCommunityCreator = Boolean(
+    currentUserId &&
+    communityCreatorId &&
+    String(currentUserId) === communityCreatorId
+  );
+
+  const isCommunityModerator = Boolean(
+    currentUserId &&
+    (community?.moderators || []).some(
+      (moderator) => getUserId(moderator) === String(currentUserId)
+    )
+  );
+
+  const canManageCommunity = Boolean(
+    isCommunityCreator || isCommunityModerator
+  );
+
+  const fetchCommunity = async () => {
+    try {
+      const response = await API.get(`/communities/${communityId}`);
+
+      const data =
+        response.data?.community ??
+        response.data?.data?.community ??
+        response.data?.data ??
+        response.data;
+
+      setCommunity(
+        data ? { ...data, _id: data._id ?? data.id } : null
+      );
+    } catch (error) {
+      console.error("Failed to load community:", error);
+    }
+  };
 
   const fetchPosts = async (pageNumber = 1, append = false) => {
     try {
@@ -48,9 +106,7 @@ function CommunityFeed() {
         response.data.pagination?.hasNextPage || false
       );
     } catch (error) {
-      alert(
-        error.response?.data?.message || "Failed to load posts."
-      );
+      alert(error.response?.data?.message || "Failed to load posts.");
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -61,11 +117,11 @@ function CommunityFeed() {
     try {
       const response = await API.get("/admin/categories");
 
-      const activeCategories = (
-        response.data.categories || []
-      ).filter((item) => item.isActive);
-
-      setCategories(activeCategories);
+      setCategories(
+        (response.data.categories || []).filter(
+          (item) => item.isActive
+        )
+      );
     } catch (error) {
       console.error("Failed to load categories:", error);
     }
@@ -77,12 +133,18 @@ function CommunityFeed() {
     setHasNextPage(false);
     setLoading(true);
 
+    fetchCommunity();
     fetchPosts(1, false);
     fetchCategories();
   }, [communityId]);
 
   const handleCreatePost = async (e) => {
     e.preventDefault();
+
+    if (!isCommunityMember) {
+      alert("You must be a community member to create a post.");
+      return;
+    }
 
     if (!content.trim() && !image) {
       alert("Post content or image is required.");
@@ -103,30 +165,22 @@ function CommunityFeed() {
       formData.append("category", category);
       formData.append("tags", JSON.stringify(tags));
 
-      if (image) {
-        formData.append("image", image);
-      }
+      if (image) formData.append("image", image);
 
       const response = await API.post("/posts", formData);
 
-      alert(
-        response.data.message || "Post created successfully."
-      );
+      alert(response.data.message || "Post created successfully.");
 
       setContent("");
       setImage(null);
       setCategory("General");
       setTagsInput("");
-
       e.target.reset();
 
       setLoading(true);
       await fetchPosts(1, false);
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to create post."
-      );
+      alert(error.response?.data?.message || "Failed to create post.");
     } finally {
       setCreating(false);
     }
@@ -142,14 +196,10 @@ function CommunityFeed() {
   const handleLike = async (postId) => {
     try {
       setLikingPost(postId);
-
       await API.post(`/posts/${postId}/like`);
       await fetchPosts(1, false);
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to update like."
-      );
+      alert(error.response?.data?.message || "Failed to update like.");
     } finally {
       setLikingPost(null);
     }
@@ -170,44 +220,54 @@ function CommunityFeed() {
 
       setEditingPost(null);
       setEditContent("");
-
       await fetchPosts(1, false);
+
       alert("Post updated successfully.");
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to update post."
-      );
+      alert(error.response?.data?.message || "Failed to update post.");
     } finally {
       setSavingEdit(false);
     }
   };
 
   const handleDelete = async (postId) => {
-    if (
-      !window.confirm("Are you sure you want to delete this post?")
-    ) {
+    if (!window.confirm("Are you sure you want to delete this post?")) {
       return;
     }
 
     try {
       setDeletingPost(postId);
-
       await API.delete(`/posts/${postId}`);
 
       setPosts((current) =>
         current.filter((post) => post._id !== postId)
       );
 
+      setActiveMenu(null);
       alert("Post deleted successfully.");
+
       await fetchPosts(1, false);
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to delete post."
-      );
+      alert(error.response?.data?.message || "Failed to delete post.");
     } finally {
       setDeletingPost(null);
+    }
+  };
+
+  const handleTogglePin = async (postId) => {
+    try {
+      setPinningPost(postId);
+      setActiveMenu(null);
+
+      const response = await API.patch(`/posts/${postId}/pin`);
+
+      alert(response.data.message || "Post pin status updated.");
+
+      await fetchPosts(1, false);
+    } catch (error) {
+      alert(error.response?.data?.message || "Failed to update pin status.");
+    } finally {
+      setPinningPost(null);
     }
   };
 
@@ -247,9 +307,7 @@ function CommunityFeed() {
         { reason: reason.trim() }
       );
 
-      alert(
-        response.data.message || "Post reported successfully."
-      );
+      alert(response.data.message || "Post reported successfully.");
     } catch (error) {
       alert(
         error.response?.data?.message ||
@@ -260,324 +318,433 @@ function CommunityFeed() {
     }
   };
 
+  const toggleComments = (postId) => {
+    setExpandedComments((current) =>
+      current.includes(postId)
+        ? current.filter((id) => id !== postId)
+        : [...current, postId]
+    );
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "Recently";
+    return new Date(date).toLocaleString();
+  };
+
   if (loading) {
-    return <p>Loading posts...</p>;
+    return <div className="feed-loading">Loading community feed...</div>;
   }
 
   return (
-    <div style={styles.page}>
-      <h1>Community Feed</h1>
+    <main className="community-feed-page">
+      <div className="feed-container">
+        <div className="feed-page-heading">
+          <span className="feed-eyebrow">HOMETOWN HUB</span>
+          <h1>Community Feed</h1>
+          <p>
+            Connect with members, share updates, and stay involved in your community.
+          </p>
+        </div>
 
-      <form onSubmit={handleCreatePost} style={styles.form}>
-        <h2>Create Post</h2>
+        {community && (
+          <section className="feed-community-banner">
+            {community.coverImage ? (
+              <img
+                className="feed-banner-image"
+                src={community.coverImage}
+                alt="Community cover"
+              />
+            ) : (
+              <div className="feed-banner-placeholder">🏘️</div>
+            )}
 
-        <textarea
-          placeholder="What's on your mind?"
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          rows={4}
-          style={styles.input}
-        />
+            <div className="feed-banner-content">
+              <span className="feed-banner-label">YOUR COMMUNITY</span>
+              <h2>{community.name || "Community"}</h2>
 
-        <label style={styles.label} htmlFor="postCategory">
-          Category
-        </label>
-
-        <select
-          id="postCategory"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          style={styles.input}
-        >
-          <option value="General">General</option>
-
-          {categories
-            .filter((item) => item.name !== "General")
-            .map((item) => (
-              <option key={item._id} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-        </select>
-
-        <label style={styles.label} htmlFor="postTags">
-          Tags
-        </label>
-
-        <input
-          id="postTags"
-          type="text"
-          value={tagsInput}
-          onChange={(e) => setTagsInput(e.target.value)}
-          placeholder="e.g. hometown, events, news"
-          style={styles.input}
-        />
-
-        <p style={styles.hint}>
-          Enter multiple tags separated by commas.
-        </p>
-
-        <label style={styles.label} htmlFor="postImage">
-          Upload Image (optional)
-        </label>
-
-        <input
-          id="postImage"
-          type="file"
-          accept="image/*"
-          onChange={(e) =>
-            setImage(e.target.files?.[0] || null)
-          }
-        />
-
-        <br />
-        <br />
-
-        <button type="submit" disabled={creating}>
-          {creating ? "Creating..." : "Create Post"}
-        </button>
-      </form>
-
-      {posts.length === 0 ? (
-        <p>No posts found.</p>
-      ) : (
-        posts.map((post) => {
-          const creatorId =
-            typeof post.createdBy === "object"
-              ? post.createdBy?._id
-              : post.createdBy;
-
-          const isOwner =
-            currentUserId &&
-            creatorId &&
-            String(currentUserId) === String(creatorId);
-
-          return (
-            <div
-              key={post._id}
-              id={`post-${post._id}`}
-              style={styles.post}
-            >
-              <p>
-                <strong>
-                  {post.createdBy?.name || "Unknown User"}
-                </strong>
+              <p className="feed-community-location">
+                📍 {[community.city, community.state, community.country]
+                  .filter(Boolean)
+                  .join(", ") || "Location not available"}
               </p>
 
-              <p style={styles.categoryBadge}>
-                Category: {post.category || "General"}
+              <div className="feed-community-meta">
+                <span>
+                  👥 {community.memberCount ?? community.members?.length ?? 0} members
+                </span>
+
+                {community.createdBy?.name && (
+                  <span>Created by {community.createdBy.name}</span>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Only approved community members can create posts */}
+        {isCommunityMember && (
+          <section className="create-post-card">
+            <div className="section-heading-row">
+              <div>
+                <span className="feed-eyebrow">SHARE SOMETHING</span>
+                <h2>Create a Post</h2>
+              </div>
+              <span className="create-post-icon">✍️</span>
+            </div>
+
+            <form onSubmit={handleCreatePost}>
+              <textarea
+                className="feed-textarea"
+                placeholder="What's happening in your community?"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                rows={4}
+              />
+
+              <div className="create-post-fields">
+                <div className="feed-field">
+                  <label htmlFor="postCategory">Category</label>
+                  <select
+                    id="postCategory"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option value="General">General</option>
+                    {categories
+                      .filter((item) => item.name !== "General")
+                      .map((item) => (
+                        <option key={item._id} value={item.name}>
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <div className="feed-field">
+                  <label htmlFor="postTags">Tags</label>
+                  <input
+                    id="postTags"
+                    type="text"
+                    value={tagsInput}
+                    onChange={(e) => setTagsInput(e.target.value)}
+                    placeholder="food, events, hometown"
+                  />
+                </div>
+              </div>
+
+              <p className="feed-field-hint">
+                Separate multiple tags with commas.
               </p>
 
-              {Array.isArray(post.tags) && post.tags.length > 0 && (
-                <div style={styles.tags}>
-                  {post.tags.map((tag, index) => (
-                    <span
-                      key={`${tag}-${index}`}
-                      style={styles.tag}
-                    >
-                      #{tag}
-                    </span>
-                  ))}
+              {tagsInput.trim() && (
+                <div className="feed-tag-preview">
+                  {tagsInput.split(",").map((tag, index) =>
+                    tag.trim() ? (
+                      <span key={index}>
+                        #{tag.trim().replace(/^#/, "")}
+                      </span>
+                    ) : null
+                  )}
                 </div>
               )}
 
-              {editingPost === post._id ? (
-                <>
-                  <textarea
-                    value={editContent}
-                    onChange={(e) => setEditContent(e.target.value)}
-                    rows={4}
-                    style={styles.input}
+              <div className="create-post-footer">
+                <label className="feed-upload-button">
+                  <span>📷 Add Image</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) =>
+                      setImage(e.target.files?.[0] || null)
+                    }
                   />
+                </label>
 
-                  <button
-                    type="button"
-                    disabled={savingEdit}
-                    onClick={() => handleEdit(post._id)}
-                  >
-                    {savingEdit ? "Saving..." : "Save Edit"}
-                  </button>{" "}
+                {image && (
+                  <span className="selected-image-name">{image.name}</span>
+                )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingPost(null);
-                      setEditContent("");
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <>
-                  {post.content && <p>{post.content}</p>}
-
-                  {post.image && (
-                    <img
-                      src={post.image}
-                      alt="Post"
-                      loading="lazy"
-                      decoding="async"
-                      style={styles.postImage}
-                    />
-                  )}
-                </>
-              )}
-
-              <p>Likes: {post.likes?.length || 0}</p>
-
-              <button
-                type="button"
-                onClick={() => handleLike(post._id)}
-                disabled={likingPost === post._id}
-              >
-                {likingPost === post._id
-                  ? "Updating..."
-                  : "Like / Unlike"}
-              </button>{" "}
-
-              <button
-                type="button"
-                onClick={() => handleShare(post._id)}
-              >
-                Share Post
-              </button>{" "}
-
-              {!isOwner && (
                 <button
-                  type="button"
-                  onClick={() => handleReport(post._id)}
-                  disabled={reportingPost === post._id}
+                  className="feed-primary-button"
+                  type="submit"
+                  disabled={creating}
                 >
-                  {reportingPost === post._id
-                    ? "Reporting..."
-                    : "Report Post"}
+                  {creating ? "Posting..." : "Post"}
                 </button>
-              )}{" "}
+              </div>
+            </form>
+          </section>
+        )}
 
-              {isOwner && editingPost !== post._id && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingPost(post._id);
-                      setEditContent(post.content || "");
-                    }}
-                  >
-                    Edit Post
-                  </button>{" "}
+        {!isCommunityMember && community && (
+          <div className="feed-empty-state">
+            <span>🔒</span>
+            <h3>Members Only</h3>
+            <p>
+              Join this community and get membership approval to create posts.
+            </p>
+          </div>
+        )}
 
-                  <button
-                    type="button"
-                    disabled={deletingPost === post._id}
-                    onClick={() => handleDelete(post._id)}
-                  >
-                    {deletingPost === post._id
-                      ? "Deleting..."
-                      : "Delete Post"}
-                  </button>
-                </>
-              )}
-
-              <p>
-                Created:{" "}
-                {post.createdAt
-                  ? new Date(post.createdAt).toLocaleString()
-                  : "Unknown"}
-              </p>
-
-              <hr />
-              <Comments postId={post._id} />
-            </div>
-          );
-        })
-      )}
-
-      {hasNextPage && (
-        <div style={styles.loadMore}>
-          <button
-            type="button"
-            onClick={handleLoadMore}
-            disabled={loadingMore}
-          >
-            {loadingMore ? "Loading..." : "Load More Posts"}
-          </button>
+        <div className="posts-section-heading">
+          <div>
+            <h2>Recent Posts</h2>
+            <p>Latest updates from your community</p>
+          </div>
+          <span className="posts-count">{posts.length} loaded</span>
         </div>
-      )}
-    </div>
+
+        {posts.length === 0 ? (
+          <div className="feed-empty-state">
+            <span>📝</span>
+            <h3>No posts available yet</h3>
+            <p>Be the first to share an update with your community.</p>
+          </div>
+        ) : (
+          posts.map((post) => {
+            const creatorId = getUserId(post.createdBy);
+
+            const isOwner = Boolean(
+              currentUserId &&
+              creatorId &&
+              String(currentUserId) === creatorId
+            );
+
+            const authorName = post.createdBy?.name || "Community Member";
+
+            const initials = authorName
+              .split(" ")
+              .map((part) => part[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase();
+
+            const commentsOpen = expandedComments.includes(post._id);
+
+            const isAnnouncement =
+              String(post.category || "").trim().toLowerCase() ===
+              "announcement";
+
+            const isPinned = Boolean(post.isPinned);
+
+            const canDeletePost = Boolean(isOwner || canManageCommunity);
+
+            return (
+              <article
+                className={`feed-post-card ${
+                  isAnnouncement ? "announcement-post-card" : ""
+                } ${isPinned ? "pinned-post-card" : ""}`}
+                key={post._id}
+                id={`post-${post._id}`}
+              >
+                <div className="feed-post-header">
+                  <div className="feed-author">
+                    <div className="feed-avatar">{initials || "U"}</div>
+                    <div>
+                      <h3>{authorName}</h3>
+                      <span>{formatDate(post.createdAt)}</span>
+                    </div>
+                  </div>
+
+                  <div className="feed-post-header-actions">
+                    <span className="feed-category-badge">
+                      {post.category || "General"}
+                    </span>
+
+                    <div className="feed-menu-wrapper">
+                      <button
+                        type="button"
+                        className="feed-menu-button"
+                        aria-label="Post options"
+                        onClick={() =>
+                          setActiveMenu(
+                            activeMenu === post._id ? null : post._id
+                          )
+                        }
+                      >
+                        ⋯
+                      </button>
+
+                      {activeMenu === post._id && (
+                        <div className="feed-post-menu">
+                          {isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPost(post._id);
+                                setEditContent(post.content || "");
+                                setActiveMenu(null);
+                              }}
+                            >
+                              ✏️ Edit Post
+                            </button>
+                          )}
+
+                          {canManageCommunity && (
+                            <button
+                              type="button"
+                              disabled={pinningPost === post._id}
+                              onClick={() => handleTogglePin(post._id)}
+                            >
+                              📌 {pinningPost === post._id
+                                ? "Updating..."
+                                : isPinned
+                                  ? "Unpin Post"
+                                  : "Pin Post"}
+                            </button>
+                          )}
+
+                          {canDeletePost && (
+                            <button
+                              type="button"
+                              disabled={deletingPost === post._id}
+                              onClick={() => handleDelete(post._id)}
+                            >
+                              🗑️ {deletingPost === post._id
+                                ? "Deleting..."
+                                : "Delete Post"}
+                            </button>
+                          )}
+
+                          {!isOwner && !canManageCommunity && (
+                            <button
+                              type="button"
+                              disabled={reportingPost === post._id}
+                              onClick={() => {
+                                setActiveMenu(null);
+                                handleReport(post._id);
+                              }}
+                            >
+                              🚩 {reportingPost === post._id
+                                ? "Reporting..."
+                                : "Report Post"}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {isPinned && (
+                  <div className="feed-pinned-badge">
+                    📌 PINNED POST
+                  </div>
+                )}
+
+                {Array.isArray(post.tags) && post.tags.length > 0 && (
+                  <div className="feed-post-tags">
+                    {post.tags.map((tag, index) => (
+                      <span key={`${tag}-${index}`}>#{tag}</span>
+                    ))}
+                  </div>
+                )}
+
+                {editingPost === post._id ? (
+                  <div className="feed-edit-area">
+                    <textarea
+                      value={editContent}
+                      onChange={(e) => setEditContent(e.target.value)}
+                      rows={4}
+                    />
+
+                    <div className="feed-edit-actions">
+                      <button
+                        type="button"
+                        className="feed-primary-button"
+                        disabled={savingEdit}
+                        onClick={() => handleEdit(post._id)}
+                      >
+                        {savingEdit ? "Saving..." : "Save Changes"}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="feed-cancel-button"
+                        onClick={() => {
+                          setEditingPost(null);
+                          setEditContent("");
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  post.content && (
+                    <p className="feed-post-content">{post.content}</p>
+                  )
+                )}
+
+                {post.image && (
+                  <img
+                    className="feed-post-image"
+                    src={post.image}
+                    alt="Post attachment"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+
+                <div className="feed-post-actions">
+                  <button
+                    type="button"
+                    className="feed-action-button"
+                    onClick={() => handleLike(post._id)}
+                    disabled={likingPost === post._id}
+                  >
+                    ❤️ {likingPost === post._id ? "Updating..." : "Like"}
+                    <span>{post.likes?.length || 0}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`feed-action-button ${
+                      commentsOpen ? "active" : ""
+                    }`}
+                    onClick={() => toggleComments(post._id)}
+                  >
+                    💬 Comment
+                    <span>{post.comments?.length || 0}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="feed-action-button"
+                    onClick={() => handleShare(post._id)}
+                  >
+                    ↗ Share
+                  </button>
+                </div>
+
+                {commentsOpen && (
+                  <div className="feed-comments-panel">
+                    <Comments
+                      postId={post._id}
+                      canModerate={canManageCommunity}
+                      canComment={isCommunityMember}
+                    />
+                  </div>
+                )}
+              </article>
+            );
+          })
+        )}
+
+        {hasNextPage && (
+          <div className="feed-load-more">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Loading..." : "Load More Posts"}
+            </button>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
-
-const styles = {
-  page: {
-    maxWidth: "800px",
-    margin: "40px auto",
-    padding: "0 15px",
-    fontFamily: "Arial, sans-serif",
-    color: "#1f2937",
-  },
-  form: {
-    border: "1px solid #ddd",
-    padding: "20px",
-    borderRadius: "10px",
-    marginBottom: "30px",
-    background: "#fff",
-  },
-  input: {
-    width: "100%",
-    padding: "10px",
-    marginBottom: "12px",
-    boxSizing: "border-box",
-    border: "1px solid #d1d5db",
-    borderRadius: "6px",
-  },
-  label: {
-    display: "block",
-    fontWeight: "bold",
-    marginBottom: "7px",
-  },
-  hint: {
-    fontSize: "13px",
-    color: "#6b7280",
-    marginTop: "-6px",
-  },
-  post: {
-    border: "1px solid #ddd",
-    padding: "20px",
-    marginBottom: "20px",
-    borderRadius: "10px",
-    background: "#fff",
-  },
-  categoryBadge: {
-    display: "inline-block",
-    padding: "6px 10px",
-    borderRadius: "6px",
-    background: "#dbeafe",
-    color: "#1d4ed8",
-    fontSize: "14px",
-  },
-  tags: {
-    display: "flex",
-    gap: "8px",
-    flexWrap: "wrap",
-    marginBottom: "12px",
-  },
-  tag: {
-    padding: "5px 9px",
-    borderRadius: "20px",
-    background: "#f3f4f6",
-    color: "#374151",
-    fontSize: "13px",
-  },
-  postImage: {
-    width: "100%",
-    maxWidth: "500px",
-    borderRadius: "8px",
-  },
-  loadMore: {
-    textAlign: "center",
-    margin: "25px 0",
-  },
-};
 
 export default CommunityFeed;

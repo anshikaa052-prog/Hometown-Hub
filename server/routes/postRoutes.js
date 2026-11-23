@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import {
@@ -8,6 +9,7 @@ import {
   deletePost,
   toggleLike,
   reportPost,
+  togglePinPost,
 } from "../controllers/postController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -49,6 +51,13 @@ router.delete(
   "/:postId",
   protect,
   deletePost
+);
+
+// Pin or unpin a post
+router.patch(
+  "/:postId/pin",
+  protect,
+  togglePinPost
 );
 
 // Like or unlike a post
