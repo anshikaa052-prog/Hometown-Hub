@@ -4,13 +4,14 @@ Hometown Hub is a MERN stack-based digital community platform that connects peop
 
 ## 🌐 Live Demo
 
-- **Frontend:** https://hometown-hub-one.vercel.app
-- **Backend:** https://hometown-hub-backend-lktf.onrender.com
-- **GitHub Repository:** https://github.com/anshikaa052-prog/Hometown-Hub
+- **Frontend:** [Hometown Hub](https://hometown-hub-one.vercel.app)
+- **Backend:** [Backend API](https://hometown-hub-backend-lktf.onrender.com)
+- **GitHub Repository:** [Hometown Hub Repository](https://github.com/anshikaa052-prog/Hometown-Hub)
 
 ## 🚀 Features
 
 ### User Features
+
 - User registration and login
 - Profile creation and management
 - Join and explore communities
@@ -22,6 +23,7 @@ Hometown Hub is a MERN stack-based digital community platform that connects peop
 - Real-time chat functionality
 
 ### Admin Features
+
 - Admin dashboard with analytics
 - Community approval and management
 - User management and blocking
@@ -30,6 +32,7 @@ Hometown Hub is a MERN stack-based digital community platform that connects peop
 - Community moderation
 
 ### Moderator Features
+
 - Manage community members
 - Approve or reject join requests
 - Pin important posts
@@ -58,6 +61,26 @@ Hometown Hub is a MERN stack-based digital community platform that connects peop
 - Render
 - Cloudinary
 
+## 📸 Screenshots
+
+### Login Page
+![Login Page](screenshots/login.png)
+
+### User Dashboard
+![User Dashboard](screenshots/dashboard.png)
+
+### Communities
+![Communities](screenshots/communities.png)
+
+### Events
+![Events](screenshots/events.png)
+
+### User Profile
+![User Profile](screenshots/profile.png)
+
+### Admin Dashboard
+![Admin Dashboard](screenshots/admin.png)
+
 ## 📁 Project Structure
 
 ```text
@@ -78,6 +101,14 @@ Hometown-Hub/
 │   ├── models/
 │   ├── routes/
 │   └── server.js
+│
+├── screenshots/
+│   ├── login.png
+│   ├── dashboard.png
+│   ├── communities.png
+│   ├── events.png
+│   ├── profile.png
+│   └── admin.png
 │
 └── README.md
 ```
